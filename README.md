@@ -1,231 +1,178 @@
+<div align="center">
+
 # lightguard
 
-```text
- _     _   _   __  __  _   _ ___ ____  
-| |   | | | | |  \/  | | | |_ _|  _ \ 
-| |__ | |_| | | |\/| | | | || || |_) |
-|____| \___/  |_|  |_|  \___/|___|____/
-```
+**A local-first memory pressure monitor and safety assistant for Linux.**
 
-**Local-first memory pressure control for Ubuntu and Linux desktops.**
+Understand what is using memory, spot pressure before it becomes an OOM event, and review cleanup options before anything is stopped.
 
-`lightguard` turns raw `/proc`, cgroup, journal, and Docker data into a calm answer:
-what is using memory, what is safe to close, and whether the next app will fit.
+[Features](#what-lightguard-does) · [Install](#install-from-source) · [Safety](#safety-first) · [CLI](#command-line) · [Contributing](#contributing)
 
-> Observe by default. Act only when you explicitly allow it.
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Platform: Linux](https://img.shields.io/badge/platform-Linux%20%7C%20Ubuntu-orange.svg)
+![Language: Rust](https://img.shields.io/badge/language-Rust-orange.svg)
 
----
+</div>
 
-## At a glance
+> **Default to observe. Review before taking action.** Lightguard is designed to explain memory pressure—not silently kill your apps.
 
-| Need | Command | What you get |
-| --- | --- | --- |
-| Quick health check | `lightguard status` | RAM, swap, PSI, load, temp, forecast |
-| Find memory hogs | `lightguard top 20` | Heaviest processes with RSS and state |
-| Inspect containers | `lightguard containers` | Docker memory, swap, limit, and CPU |
-| Check launch safety | `lightguard whatif brave` | SAFE or NEEDS CLEANUP with estimated cost |
-| Investigate crashes | `lightguard oom-log 24` | OOM kills and session restarts |
-| Full dashboard | `lightguard tui` | Apps, Containers, Usage, and Events tabs |
-| Ask an AI agent | `lightguard mcp` | Local MCP tools for OpenCode and friends |
+## Why Lightguard?
 
----
+Linux gives you plenty of raw memory and process data, but it can be hard to turn that into a useful answer when your desktop slows down. Lightguard brings memory, swap, pressure, processes, containers, and recent OOM evidence into one local CLI and terminal dashboard.
 
-## Why lightguard?
+It is useful for:
 
-Most memory tools show numbers. `lightguard` shows decisions.
+- Ubuntu and Linux desktop users investigating slowdowns or OOM kills
+- Developers running Docker containers alongside memory-hungry tools
+- People running local AI models, browsers, games, or large builds
+- Linux workstation and homelab users who want a quick pressure check
 
-- It groups browser helper processes instead of flooding the TUI.
-- It explains Docker cgroup memory so containers are not double-counted.
-- It labels likely-safe cleanup targets without closing them for you.
-- It learns launch cost from real memory drops.
-- It replaces old desktop notifications instead of stacking popups.
+## What Lightguard does
 
-```mermaid
-flowchart LR
-    PROC[/proc + cgroups/] --> LG[lightguard daemon]
-    DOCKER[Docker socket] --> LG
-    JOURNAL[journalctl] --> LG
-    LG --> HISTORY[history.jsonl]
-    LG --> NOTIFY[one replaced notification]
-    LG --> CLI[CLI]
-    LG --> TUI[TUI]
-    LG --> MCP[MCP stdio server]
-```
+- Reports RAM, swap, memory/CPU pressure (PSI), load, temperature, disk use, and a pressure forecast.
+- Lists processes by memory use and groups related browser processes in the dashboard.
+- Shows Docker container memory, limits, swap, and CPU when Docker is available.
+- Searches local journal data for OOM kills and GNOME session restarts.
+- Estimates whether a configured application may fit before you launch it.
+- Provides a full-screen TUI and local MCP tools for compatible assistants.
+- Uses a replaceable desktop notification rather than stacking repeated alerts.
 
----
+Forecasts and launch-cost estimates are heuristics based on local measurements/configuration; they are guidance, not guarantees.
 
-## Features
+## See it in action
 
-- Memory, swap, PSI, CPU pressure, load, temperature, disk, and committed-memory snapshot
-- Pressure forecast and time-to-critical estimate from local history
-- Process list with RSS, swap, state, user, and cgroup details
-- Docker container memory, swap, limit, and CPU usage from cgroup files
-- OOM kill and GNOME session restart evidence from the journal
-- Incident reports, duplicate process detection, and launch-cost checks
-- Four TUI tabs: `APPS`, `CONTAINERS`, `USAGE`, `EVENTS`
-- Usage view with grouping, plain-language badges, and safe-to-close notes
-- One desktop notification that updates in place and expires when healthy
-- Mouse support, command palette, help overlay, and first-run walkthrough
-- MCP tools for status, process, container, OOM, forecast, launch safety, and incident queries
-
----
-
-## Safety model
-
-`observe` mode is the default. The daemon records samples and sends one replaceable
-notification, but does not stop containers or terminate processes.
-
-Explicit commands can take action:
-
-- `lightguard free` is always a dry run
-- `lightguard enforce-free` executes cleanup
-- `lightguard kill <pid>` terminates one non-protected user process
-- `lightguard guard run <cmd...>` launches a command with a `systemd-run` memory cap
-- `lightguard maintenance <cmd...>` frees memory, then runs a command with `nice`/`ionice`
-
-Protected processes, protected containers, and optional containers are configured in
-`~/.config/lightguard/config.toml`.
-
----
-
-## Requirements
-
-- Linux with `/proc` and cgroups available
-- Ubuntu or another systemd-based distribution
-- Rust stable toolchain for building from source
-- `systemd --user` for the daemon and memory-capped launches
-- Docker CLI/socket access for container views and container cleanup
-- `notify-send` for desktop notifications
-- `journalctl` access for OOM and session-restart evidence
-
-No root access is required for read-only commands.
-
----
-
-## 60-second quickstart
+Try these commands after installation:
 
 ```bash
+lightguard status
+lightguard top 10
+lightguard whatif brave
+lightguard tui
+```
+
+The TUI includes **Apps**, **Containers**, **Usage**, and **Events** views. A real screenshot or short terminal recording would make this section even more useful; contributions are welcome.
+
+## Install from source
+
+Lightguard currently builds from source with the stable Rust toolchain. Docker is optional; it is only needed for container information/actions. `journalctl` and desktop notification support are also optional integrations.
+
+```bash
+# Install Rust if you do not already have it: https://rustup.rs/
 git clone https://github.com/scorpikhemraj/lightguard.git
 cd lightguard
 cargo build --release
 
-install -Dm755 target/release/lightguard ~/.local/bin/lightguard
-install -Dm644 config.toml.example ~/.config/lightguard/config.toml
-install -Dm644 lightguard.service ~/.config/systemd/user/lightguard.service
+mkdir -p "$HOME/.local/bin" "$HOME/.config/lightguard" "$HOME/.config/systemd/user"
+install -m 755 target/release/lightguard "$HOME/.local/bin/lightguard"
 
+# Add ~/.local/bin to PATH if needed (for Bash):
+# echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+# source ~/.bashrc
+
+# Install the example config only if you do not already have one.
+if [ ! -e "$HOME/.config/lightguard/config.toml" ]; then
+  install -m 644 config.toml.example "$HOME/.config/lightguard/config.toml"
+fi
+
+lightguard status
+lightguard tui
+```
+
+To run the background user service and desktop notifications, install and start the included systemd user unit:
+
+```bash
+install -m 644 lightguard.service "$HOME/.config/systemd/user/lightguard.service"
 systemctl --user daemon-reload
-systemctl --user enable --now lightguard
-
-lightguard status
-lightguard tui
+systemctl --user enable --now lightguard.service
+systemctl --user status lightguard.service
 ```
 
----
+Check daemon logs with `journalctl --user -u lightguard -f`. The unit starts the binary from `~/.local/bin/lightguard`.
 
-## Configuration
-
-The example config is safe by default:
-
-```toml
-mode = "observe"
-interval_secs = 2
-warn_available_mb = 1200
-critical_available_mb = 700
-warn_swap_pct = 70.0
-critical_swap_pct = 90.0
-psi_critical_avg10 = 20.0
-cooldown_secs = 90
-
-protected_processes = ["gnome-shell", "opencode", "lightguard", "ptyxis"]
-protected_containers = ["ollama"]
-optional_containers = ["my-db", "my-cache", "my-web", "my-proxy"]
-kill_first_processes = ["brave", "chrome", "firefox"]
-
-[notifications]
-enabled = true
-app_name = "lightguard"
-icon = "dialog-warning"
-ok_expire_ms = 5000
-warn_expire_ms = 12000
-critical_expire_ms = 120000
-
-[launch_cost_mb]
-opencode = 800
-brave = 1200
-firefox = 800
-ollama = 1200
-my-app = 900
-```
-
-### Notification behavior
-
-- All warning and critical alerts in one cycle are merged into one notification.
-- The first notification ID is stored in memory and reused with `notify-send --replace-id`.
-- The next alert replaces the existing popup instead of creating a new one.
-- Multiple alerts are deduplicated, severity-ranked, and capped to a short body.
-- When memory recovers, the same notification becomes `Lightguard: OK` and expires.
-- Expire times are finite so a daemon restart cannot leave a stuck critical popup.
-
----
-
-## Run the daemon
+### Uninstall
 
 ```bash
-systemctl --user enable --now lightguard
-systemctl --user status lightguard
-journalctl --user -u lightguard -f
+systemctl --user disable --now lightguard.service
+rm -f "$HOME/.config/systemd/user/lightguard.service"
+rm -f "$HOME/.local/bin/lightguard"
+systemctl --user daemon-reload
 ```
 
-The included unit runs `%h/.local/bin/lightguard daemon`.
+This leaves your configuration and local history in place. Remove `~/.config/lightguard/` or Lightguard's user data separately only if you want to delete them.
 
----
+## Safety first
 
-## CLI
+The default configuration uses `mode = "observe"`. In observe mode, the daemon samples and reports; it does not automatically terminate processes or stop containers. Read-only monitoring does not require root access.
+
+Some commands intentionally take action. Read the output and check your configuration before using them:
+
+| Command | Behavior |
+| --- | --- |
+| `lightguard free` | Dry run: reports potential cleanup; does not execute it. |
+| `lightguard enforce-free` | Executes configured cleanup actions. |
+| `lightguard kill <pid>` | Terminates one non-root, non-protected user process. |
+| `lightguard guard run <command...>` | Tries to launch under a systemd user memory cap; if `systemd-run` fails, the current implementation falls back to launching without that cap. |
+| `lightguard maintenance <command...>` | Runs cleanup actions, then starts the requested command with reduced scheduling priority. |
+| Daemon `mode = "enforce"` | Allows policy-triggered cleanup actions. Do not enable unless you understand and want that behavior. |
+
+Protect important process and container names in `~/.config/lightguard/config.toml`. Review the example configuration before changing mode or using an action command. A memory cap is not a guarantee that a command will complete successfully.
+
+## Command-line
 
 ```bash
-lightguard status
-lightguard top 20
-lightguard containers
-lightguard oom-log 24
-lightguard forecast
-lightguard whatif brave
-lightguard incident-report 24
-lightguard free
-lightguard restore
-lightguard tui
+lightguard status                 # memory, pressure, system and forecast
+lightguard top 20                 # largest processes
+lightguard containers             # Docker container usage (Docker optional)
+lightguard oom-log 24             # recent OOM/session-restart evidence
+lightguard forecast               # pressure forecast
+lightguard whatif brave           # estimate whether an app may fit
+lightguard incident-report 24     # local incident summary
+lightguard free                   # dry-run cleanup
+lightguard tui                    # interactive dashboard
 ```
 
-Run `lightguard` with no arguments to print all commands.
+Run `lightguard` with no arguments to see the complete command list. Some commands depend on local system capabilities and permissions; for example, journal access may vary by distribution and user configuration.
 
----
-
-## TUI
-
-```bash
-lightguard tui
-```
+### TUI keys
 
 | Key | Action |
 | --- | --- |
 | `1` / `2` / `3` / `4` | Apps / Containers / Usage / Events |
 | `Tab` | Next tab |
-| `Up` / `Down` or `j` / `k` | Move selection |
-| `Enter` | Open details or run the selected safe action |
+| `↑` / `↓` or `j` / `k` | Move selection |
+| `Enter` | Open details or run the selected action |
 | `/` | Filter |
 | `o` | Change sort |
 | `?` | Help |
 | `:` | Command palette |
 | `q` | Quit |
-| Mouse wheel / click | Scroll / select rows and tabs |
 
-Useful palette commands include `usage`, `what is using memory`, `safe to close`,
-`filter usage`, `sort total`, and `sort swap`.
+The TUI can expose actions. Review what an action does before selecting it.
 
----
+## Configuration
 
-## OpenCode MCP setup
+The example config is installed at `~/.config/lightguard/config.toml`. It starts in observe mode and supports protected process/container lists, optional containers, thresholds, notifications, and estimated launch costs.
 
-Add the local MCP server to your OpenCode config:
+See [`config.toml.example`](config.toml.example) for all available options. For example, keep monitoring in observe mode and add names you never want considered for cleanup to the protected lists:
+
+```toml
+mode = "observe"
+protected_processes = ["gnome-shell", "lightguard", "my-important-app"]
+protected_containers = ["my-database"]
+```
+
+## Docker and system integration
+
+- **Docker:** optional. Container views and container cleanup require access to the Docker socket/CLI. Docker access can grant broad control over the Docker host; only configure access you trust.
+- **systemd user session:** used by the included background service and for memory-capped launches. Normal read-only CLI commands do not require it.
+- **journalctl:** used for local OOM/session-restart evidence; available events depend on journal permissions and distribution.
+- **Desktop notifications:** require a working desktop notification service and `notify-send`.
+
+Lightguard reads local Linux process/system data. Its core monitor does not require a cloud account or remote service. Building from source downloads Rust dependencies through Cargo.
+
+## OpenCode MCP
+
+Lightguard provides a local MCP stdio server. Add it to your OpenCode configuration (adapt the file location and permissions to your setup):
 
 ```jsonc
 {
@@ -251,13 +198,17 @@ Add the local MCP server to your OpenCode config:
 }
 ```
 
-Then ask:
+Use confirmation/ask permissions for tools that can change system state. Example questions: “What is using memory?”, “Is it safe to launch Brave?”, and “Show OOM evidence from the last 24 hours.”
 
-- `what is using memory?`
-- `is it safe to launch brave?`
-- `show OOM evidence from the last 24 hours`
+## Troubleshooting
 
----
+- **`lightguard: command not found`:** confirm `~/.local/bin` is on `PATH`, or run `~/.local/bin/lightguard` directly.
+- **Service fails to start:** check `systemctl --user status lightguard` and `journalctl --user -u lightguard -e`; confirm the binary exists at `~/.local/bin/lightguard`.
+- **No container data:** check that Docker is installed/running and your user has access to its socket. Docker is not required for other features.
+- **No journal events:** check whether your user can read the relevant journal entries. Results depend on the distribution and permissions.
+- **No notifications:** check that a desktop session, notification daemon, and `notify-send` are available.
+
+If you report a bug, include your Linux distribution, Lightguard version, the command you ran, and relevant error output. Remove usernames, paths, or other private details first.
 
 ## Development
 
@@ -267,51 +218,28 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
 
-`Cargo.lock` is committed because this crate builds an end-user binary.
-
----
+`Cargo.lock` is committed to make builds of this end-user application reproducible. Contributions should remain local-first, non-destructive by default, and readable in a terminal. Please include tests for behavior changes and describe any safety implications in the pull request.
 
 ## Roadmap
 
-Ideas planned or welcome as contributions:
+Ideas and contributions welcome:
 
-- Clickable notification actions: `Open TUI`, `Dry-run cleanup`, `Snooze 15m`
-- Restore stopped containers automatically after memory recovers
-- Desktop tray indicator with status text and forecast
-- Optional sound alert for critical pressure
+- Screenshots and short demo recording
+- Prebuilt Linux releases and package installation
 - Exportable Markdown/HTML incident reports
-- Optional webhook or email alerts for headless systems
-- Named config profiles for work, gaming, and low-power mode
-- TUI screenshot and short demo GIF in the README
-- Per-container memory budgets and trend alerts
+- TUI tray/status integration
+- More container budgets and trend alerts
+- Named profiles for work, gaming, and low-memory systems
 
----
+Roadmap items are ideas, not promises or currently available features.
 
-## FAQ
+## Contributing and support
 
-**Does lightguard kill apps automatically?**  
-No. `observe` is the default. Termination and container stops require explicit commands or `enforce` mode.
+Bug reports, feature ideas, and pull requests are welcome. Please include steps to reproduce issues and avoid posting sensitive logs or system details. Run the development checks above before submitting changes.
 
-**Does it need Docker?**  
-No. Docker access only enables container views and container cleanup.
-
-**Why does one notification keep changing?**  
-That is intentional. `lightguard` replaces its own notification so your desktop stays quiet while the information stays current.
-
-**Can I disable notifications?**  
-Yes. Set `enabled = false` under `[notifications]` in the config.
-
----
-
-## Contributing
-
-Issues and pull requests are welcome. Please run `cargo test --release` and
-`cargo clippy --all-targets -- -D warnings` before submitting a change.
-
-Keep changes local-first, non-destructive by default, and readable in a terminal.
-
----
+- [Report a bug or request a feature](https://github.com/scorpikhemraj/lightguard/issues)
+- [Browse the source](https://github.com/scorpikhemraj/lightguard)
 
 ## License
 
-MIT. See `LICENSE`.
+Lightguard is licensed under the [MIT License](LICENSE).
