@@ -67,7 +67,13 @@ fn centered_rect(percent_x: u16, percent_y: u16, area: Rect) -> Rect {
         .split(vertical[1])[1]
 }
 
-fn modal(frame: &mut Frame, title: &str, lines: Vec<Line<'_>>, percent_x: u16, percent_y: u16) -> Rect {
+fn modal(
+    frame: &mut Frame,
+    title: &str,
+    lines: Vec<Line<'_>>,
+    percent_x: u16,
+    percent_y: u16,
+) -> Rect {
     let area = centered_rect(percent_x, percent_y, frame.area());
     frame.render_widget(Clear, area);
     let paragraph = Paragraph::new(lines)
@@ -155,7 +161,11 @@ fn render_gauges(frame: &mut Frame, area: Rect, ctx: &RenderContext<'_>) {
             Constraint::Percentage(25),
         ])
         .split(area);
-    let used = ctx.snap.mem.total_mb.saturating_sub(ctx.snap.mem.available_mb);
+    let used = ctx
+        .snap
+        .mem
+        .total_mb
+        .saturating_sub(ctx.snap.mem.available_mb);
     let ram_color = if ctx.snap.mem.available_mb < ctx.cfg.critical_available_mb {
         Color::Red
     } else if ctx.snap.mem.available_mb < ctx.cfg.warn_available_mb {
@@ -212,7 +222,11 @@ fn render_gauges(frame: &mut Frame, area: Rect, ctx: &RenderContext<'_>) {
     let forecast = Gauge::default()
         .block(Block::default().borders(Borders::ALL).title(" FORECAST "))
         .gauge_style(theme::gauge(forecast_color))
-        .ratio(if ctx.forecast.eta_secs.is_some() { 1.0 } else { 0.0 })
+        .ratio(if ctx.forecast.eta_secs.is_some() {
+            1.0
+        } else {
+            0.0
+        })
         .label(format!("{} | {}", ctx.forecast.message, eta));
     frame.render_widget(ram, chunks[0]);
     frame.render_widget(swap, chunks[1]);
@@ -262,7 +276,10 @@ fn render_trend(frame: &mut Frame, state: &mut AppState, area: Rect, ctx: &Rende
     let swap_label = latest
         .map(|sample| format!("SWAP {:.0}%", sample.swap_pct))
         .unwrap_or_else(|| "SWAP no data".to_string());
-    frame.render_widget(Paragraph::new(available_label).style(theme::header()), first[0]);
+    frame.render_widget(
+        Paragraph::new(available_label).style(theme::header()),
+        first[0],
+    );
     frame.render_widget(Paragraph::new(swap_label).style(theme::header()), second[0]);
     frame.render_widget(
         Sparkline::default()
@@ -295,11 +312,19 @@ fn render_processes(frame: &mut Frame, state: &mut AppState, area: Rect, ctx: &R
     let width = area.width.saturating_sub(2) as usize;
     let command_width = width.saturating_sub(38);
     let mut rows = vec![styled(
-        format!("{:<7} {:<4} {:>7} {:<2} {}", "PID", "USER", "RSS", "DU", "COMMAND"),
+        format!(
+            "{:<7} {:<4} {:>7} {:<2} {}",
+            "PID", "USER", "RSS", "DU", "COMMAND"
+        ),
         theme::header(),
     )];
     let selected = state.proc_index(ctx.processes);
-    for (index, proc) in ctx.processes.iter().take(area.height.saturating_sub(2) as usize).enumerate() {
+    for (index, proc) in ctx
+        .processes
+        .iter()
+        .take(area.height.saturating_sub(2) as usize)
+        .enumerate()
+    {
         let marker = if state.focus == Focus::Processes && index == selected {
             "▶"
         } else {
@@ -408,13 +433,25 @@ fn render_usage(frame: &mut Frame, state: &mut AppState, area: Rect, ctx: &Rende
     let mut rows = vec![styled(
         format!(
             "{:<12} {:<label_w$} {:>7} {:>7} {:>7}  {:<bar_w$}  {}",
-            "BADGE", "NAME", "RAM", "SWAP", "TOTAL", "SHARE", "WHY / SAFE?",
+            "BADGE",
+            "NAME",
+            "RAM",
+            "SWAP",
+            "TOTAL",
+            "SHARE",
+            "WHY / SAFE?",
             label_w = label_w,
             bar_w = bar_w
         ),
         theme::header(),
     )];
-    let max = ctx.usage.iter().map(|row| row.total_mb()).max().unwrap_or(1).max(1);
+    let max = ctx
+        .usage
+        .iter()
+        .map(|row| row.total_mb())
+        .max()
+        .unwrap_or(1)
+        .max(1);
     let selected = state.usage_index(ctx.usage);
     let visible = area.height.saturating_sub(4) as usize;
     for (index, row) in ctx.usage.iter().take(visible).enumerate() {
@@ -469,14 +506,23 @@ fn render_events(frame: &mut Frame, state: &mut AppState, area: Rect, ctx: &Rend
         rows.push(line("No OOM kills or session restarts recorded."));
         rows.push(line("The daemon will record events here automatically."));
     }
-    for event in ctx.events.iter().take(area.height.saturating_sub(3) as usize) {
+    for event in ctx
+        .events
+        .iter()
+        .take(area.height.saturating_sub(3) as usize)
+    {
         let color = if event.kind == "oom-kill" {
             Color::Red
         } else {
             Color::Gray
         };
         rows.push(styled(
-            format!("{} [{}] {}", event.timestamp, event.kind, clip(&event.detail, 100)),
+            format!(
+                "{} [{}] {}",
+                event.timestamp,
+                event.kind,
+                clip(&event.detail, 100)
+            ),
             theme::gauge(color),
         ));
     }
@@ -495,7 +541,10 @@ fn render_footer(frame: &mut Frame, state: &AppState, area: Rect, ctx: &RenderCo
     );
     let mut rows = vec![styled(status, theme::muted())];
     if let Some(error) = &state.last_error {
-        rows.push(styled(format!("data warning: {}", error), theme::gauge(Color::Yellow)));
+        rows.push(styled(
+            format!("data warning: {}", error),
+            theme::gauge(Color::Yellow),
+        ));
     }
     for toast in &state.toasts {
         rows.push(styled(
@@ -592,7 +641,8 @@ fn render_overlay(frame: &mut Frame, state: &mut AppState) {
             let _ = modal(frame, " FIRST RUN ", rows, 70, 55);
         }
         Overlay::Confirm(confirm) => {
-            let mut rows: Vec<Line<'static>> = vec![styled(confirm.title.clone(), theme::gauge(Color::Red))];
+            let mut rows: Vec<Line<'static>> =
+                vec![styled(confirm.title.clone(), theme::gauge(Color::Red))];
             rows.push(line(""));
             for text in &confirm.lines {
                 rows.push(line(clip(text, 100)));

@@ -26,7 +26,11 @@ impl Notifier {
         match Command::new("notify-send").args(&args).output() {
             Ok(output) if output.status.success() => {
                 let text = String::from_utf8_lossy(&output.stdout);
-                if let Some(id) = text.lines().next().and_then(|line| line.trim().parse::<u32>().ok()) {
+                if let Some(id) = text
+                    .lines()
+                    .next()
+                    .and_then(|line| line.trim().parse::<u32>().ok())
+                {
                     self.id = Some(id);
                 }
             }
@@ -134,7 +138,12 @@ fn truncate(value: &str, max: usize) -> String {
     output
 }
 
-fn notification_args(id: Option<u32>, notification: &Notification, app_name: &str, icon: &str) -> Vec<String> {
+fn notification_args(
+    id: Option<u32>,
+    notification: &Notification,
+    app_name: &str,
+    icon: &str,
+) -> Vec<String> {
     let icon_name = if notification.severity == "info" {
         "dialog-information"
     } else {
@@ -180,7 +189,11 @@ mod tests {
     fn build_summary_combines_and_dedupes() {
         let actions = [
             action("memory warning", "available 900MB", "warn"),
-            action("runaway process: brave", "memory growth rate above threshold", "warn"),
+            action(
+                "runaway process: brave",
+                "memory growth rate above threshold",
+                "warn",
+            ),
             action("memory warning", "available 900MB", "warn"),
         ];
         let summary = build_summary(actions.iter()).expect("summary");
@@ -194,7 +207,11 @@ mod tests {
     #[test]
     fn build_summary_prefers_highest_severity() {
         let actions = [
-            action("duplicate process group: brave", "multiple instances", "info"),
+            action(
+                "duplicate process group: brave",
+                "multiple instances",
+                "info",
+            ),
             action("memory critical", "available 200MB", "critical"),
         ];
         let summary = build_summary(actions.iter()).expect("summary");
@@ -215,9 +232,15 @@ mod tests {
     fn notification_args_replace_existing_notification() {
         let notification = ok_notification(5000);
         let args = notification_args(Some(42), &notification, "lightguard", "dialog-warning");
-        assert!(args.windows(2).any(|pair| pair[0] == "-r" && pair[1] == "42"));
-        assert!(args.windows(2).any(|pair| pair[0] == "-u" && pair[1] == "low"));
-        assert!(args.windows(2).any(|pair| pair[0] == "-t" && pair[1] == "5000"));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-r" && pair[1] == "42"));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-u" && pair[1] == "low"));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-t" && pair[1] == "5000"));
         assert_eq!(args.last().expect("body"), "Memory pressure is normal.");
     }
 
@@ -231,7 +254,9 @@ mod tests {
         };
         let args = notification_args(None, &notification, "lightguard", "dialog-warning");
         assert!(!args.iter().any(|arg| arg == "-r"));
-        assert!(args.windows(2).any(|pair| pair[0] == "-i" && pair[1] == "dialog-warning"));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair[0] == "-i" && pair[1] == "dialog-warning"));
     }
 
     #[test]

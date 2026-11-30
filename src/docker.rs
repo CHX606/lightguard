@@ -73,14 +73,21 @@ fn request(method: &str, path: &str) -> Result<(u16, String), String> {
         "{} {} HTTP/1.1\r\nHost: docker\r\nConnection: close\r\nAccept: application/json\r\n\r\n",
         method, path
     );
-    stream.write_all(request_text.as_bytes()).map_err(|e| e.to_string())?;
+    stream
+        .write_all(request_text.as_bytes())
+        .map_err(|e| e.to_string())?;
     let mut buffer = Vec::new();
     let mut chunk = [0u8; 8192];
     loop {
         match stream.read(&mut chunk) {
             Ok(0) => break,
             Ok(size) => buffer.extend_from_slice(&chunk[..size]),
-            Err(error) if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted => break,
+            Err(error)
+                if error.kind() == ErrorKind::WouldBlock
+                    || error.kind() == ErrorKind::Interrupted =>
+            {
+                break
+            }
             Err(error) => return Err(error.to_string()),
         }
     }
@@ -93,7 +100,10 @@ fn request(method: &str, path: &str) -> Result<(u16, String), String> {
         .and_then(|code| code.parse::<u16>().ok())
         .unwrap_or(0);
     let mut body = buffer[split + 4..].to_vec();
-    if headers.to_lowercase().contains("transfer-encoding: chunked") {
+    if headers
+        .to_lowercase()
+        .contains("transfer-encoding: chunked")
+    {
         body = decode_chunked(&body).into_bytes();
     }
     Ok((status, String::from_utf8_lossy(&body).to_string()))
@@ -121,11 +131,7 @@ fn cgroup_dir(id: &str) -> PathBuf {
 }
 
 fn read_u64(path: &Path) -> Option<u64> {
-    fs::read_to_string(path)
-        .ok()?
-        .trim()
-        .parse::<u64>()
-        .ok()
+    fs::read_to_string(path).ok()?.trim().parse::<u64>().ok()
 }
 
 fn system_total_mb() -> u64 {
@@ -173,7 +179,9 @@ pub fn views() -> Result<Vec<ContainerView>, String> {
         collected.push((container, mem_mb, swap_mb, limit_mb, cpu_before));
     }
     thread::sleep(Duration::from_millis(200));
-    let cpus = thread::available_parallelism().map(|v| v.get() as f64).unwrap_or(1.0);
+    let cpus = thread::available_parallelism()
+        .map(|v| v.get() as f64)
+        .unwrap_or(1.0);
     let mut result = Vec::new();
     for (container, mem_mb, swap_mb, limit_mb, cpu_before) in collected {
         let dir = cgroup_dir(&container.id);

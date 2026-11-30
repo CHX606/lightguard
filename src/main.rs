@@ -1,7 +1,7 @@
 mod docker;
 mod history;
-mod mem;
 mod mcp;
+mod mem;
 mod notify;
 mod oom;
 mod policy;
@@ -24,7 +24,11 @@ fn stopped_path() -> PathBuf {
 }
 
 pub fn record_stopped(name: &str) {
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(stopped_path()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(stopped_path())
+    {
         let _ = writeln!(file, "{}", name);
     }
 }
@@ -50,9 +54,11 @@ pub fn free_memory(cfg: &Config, enforce: bool) -> Vec<String> {
         if available >= 2500 {
             break;
         }
-        let candidate = views
-            .iter()
-            .find(|view| view.name == *preferred && view.state == "running" && !cfg.is_protected_container(&view.name));
+        let candidate = views.iter().find(|view| {
+            view.name == *preferred
+                && view.state == "running"
+                && !cfg.is_protected_container(&view.name)
+        });
         if let Some(view) = candidate {
             if enforce {
                 match docker::stop(&view.name) {
@@ -129,7 +135,10 @@ pub fn guarded_command(cfg: &Config, command: &[String], detached: bool) -> Stri
             }
             match fallback.status() {
                 Ok(_) => {
-                    notes.push(format!("launched {} without a memory cap (systemd-run failed: {})", name, error));
+                    notes.push(format!(
+                        "launched {} without a memory cap (systemd-run failed: {})",
+                        name, error
+                    ));
                     notes.join("\n")
                 }
                 Err(second) => notes.join("\n") + &format!("\nlaunch failed: {}", second),
@@ -144,7 +153,10 @@ fn sample_now(snap: &Snapshot, processes: &[procs::ProcInfo]) -> Sample {
         available_mb: snap.mem.available_mb,
         swap_pct: snap.mem.swap_pct,
         psi_full: snap.psi_mem_full,
-        top_name: processes.first().map(|p| p.name.clone()).unwrap_or_default(),
+        top_name: processes
+            .first()
+            .map(|p| p.name.clone())
+            .unwrap_or_default(),
         top_rss_mb: processes.first().map(|p| p.rss_mb).unwrap_or(0),
     }
 }
@@ -160,7 +172,11 @@ fn forecast_from(history: &History, cfg: &Config) -> predict::Forecast {
             sample.ts -= (3 - offset) * cfg.interval_secs as i64;
             temporary.samples.push_back(sample);
         }
-        predict::forecast(&temporary.recent(40), cfg.critical_available_mb, cfg.critical_swap_pct)
+        predict::forecast(
+            &temporary.recent(40),
+            cfg.critical_available_mb,
+            cfg.critical_swap_pct,
+        )
     } else {
         predict::forecast(&samples, cfg.critical_available_mb, cfg.critical_swap_pct)
     }
@@ -169,15 +185,33 @@ fn forecast_from(history: &History, cfg: &Config) -> predict::Forecast {
 fn print_status(cfg: &Config) {
     let snap = mem::snapshot();
     let forecast = forecast_from(&History::new(), cfg);
-    println!("RAM      {}/{} MB available, {:.0}% swap used", snap.mem.available_mb, snap.mem.total_mb, snap.mem.swap_pct);
-    println!("PRESSURE memory some {:.2} full {:.2} | CPU {:.2} | load {:.2}", snap.psi_mem_some, snap.psi_mem_full, snap.psi_cpu_some, snap.load1);
-    println!("SYSTEM   {:.0} C, disk {:.0}% used, committed {} MB", snap.temp_c, snap.disk_used_pct, snap.mem.committed_mb);
-    println!("FORECAST {} (slope {:.1} MB/s, {} samples)", forecast.message, forecast.slope_mb_s, forecast.samples);
-    println!("MODE     {} | interval {}s | cooldown {}s", cfg.mode, cfg.interval_secs, cfg.cooldown_secs);
+    println!(
+        "RAM      {}/{} MB available, {:.0}% swap used",
+        snap.mem.available_mb, snap.mem.total_mb, snap.mem.swap_pct
+    );
+    println!(
+        "PRESSURE memory some {:.2} full {:.2} | CPU {:.2} | load {:.2}",
+        snap.psi_mem_some, snap.psi_mem_full, snap.psi_cpu_some, snap.load1
+    );
+    println!(
+        "SYSTEM   {:.0} C, disk {:.0}% used, committed {} MB",
+        snap.temp_c, snap.disk_used_pct, snap.mem.committed_mb
+    );
+    println!(
+        "FORECAST {} (slope {:.1} MB/s, {} samples)",
+        forecast.message, forecast.slope_mb_s, forecast.samples
+    );
+    println!(
+        "MODE     {} | interval {}s | cooldown {}s",
+        cfg.mode, cfg.interval_secs, cfg.cooldown_secs
+    );
 }
 
 fn print_top(limit: usize) {
-    println!("{:<8} {:<10} {:>9} {:<7} COMMAND", "PID", "USER", "RSS(MB)", "STATE");
+    println!(
+        "{:<8} {:<10} {:>9} {:<7} COMMAND",
+        "PID", "USER", "RSS(MB)", "STATE"
+    );
     for proc in procs::list().iter().take(limit) {
         println!(
             "{:<8} {:<10} {:>9} {:<7} {}",
@@ -193,7 +227,10 @@ fn print_top(limit: usize) {
 fn print_containers() {
     match docker::views() {
         Ok(views) => {
-            println!("{:<12} {:<30} {:<24} {:>9} {:>9} {:>7} STATUS", "ID", "NAME", "IMAGE", "MEM(MB)", "LIMIT", "CPU%");
+            println!(
+                "{:<12} {:<30} {:<24} {:>9} {:>9} {:>7} STATUS",
+                "ID", "NAME", "IMAGE", "MEM(MB)", "LIMIT", "CPU%"
+            );
             for view in views {
                 let id: String = view.id.chars().take(12).collect();
                 let image: String = view.image.chars().take(24).collect();
@@ -227,13 +264,21 @@ fn print_incident_report(hours: u32, cfg: &Config) {
     if !duplicates.is_empty() {
         println!("Duplicate process groups: {}", duplicates.join(", "));
     }
-    println!("Top memory: {}", history.recent(1).first().map(|s| format!("{} {}MB", s.top_name, s.top_rss_mb)).unwrap_or_else(|| "unknown".into()));
+    println!(
+        "Top memory: {}",
+        history
+            .recent(1)
+            .first()
+            .map(|s| format!("{} {}MB", s.top_name, s.top_rss_mb))
+            .unwrap_or_else(|| "unknown".into())
+    );
 }
 
 fn daemon(cfg: Config) {
     let mut history = History::new();
     let mut previous = procs::list();
-    let mut pending: std::collections::HashMap<String, (i64, u64)> = std::collections::HashMap::new();
+    let mut pending: std::collections::HashMap<String, (i64, u64)> =
+        std::collections::HashMap::new();
     let mut containers = Vec::new();
     let mut last_docker = 0i64;
     let mut last_action = 0i64;
@@ -249,7 +294,8 @@ fn daemon(cfg: Config) {
             containers = docker::views().unwrap_or_default();
             last_docker = now;
         }
-        let names: std::collections::HashSet<String> = processes.iter().map(|p| p.name.clone()).collect();
+        let names: std::collections::HashSet<String> =
+            processes.iter().map(|p| p.name.clone()).collect();
         for name in &names {
             if !pending.contains_key(name) && !previous.iter().any(|p| &p.name == name) {
                 pending.insert(name.clone(), (now, snap.mem.available_mb));
@@ -273,12 +319,33 @@ fn daemon(cfg: Config) {
         history.push(sample_now(&snap, &processes));
         let forecast = forecast_from(&history, &cfg);
         let duplicates = procs::duplicates(&processes, 2);
-        let runaways = predict::detect_runaway(&previous_for_detection, &processes, cfg.interval_secs as f64);
-        let actions = policy::evaluate(&cfg, &snap, &forecast, &processes, &containers, &duplicates, &runaways);
-        let notices: Vec<&policy::Action> = actions.iter().filter(|action| action.kind == ActionKind::Notify).collect();
+        let runaways = predict::detect_runaway(
+            &previous_for_detection,
+            &processes,
+            cfg.interval_secs as f64,
+        );
+        let actions = policy::evaluate(
+            &cfg,
+            &snap,
+            &forecast,
+            &processes,
+            &containers,
+            &duplicates,
+            &runaways,
+        );
+        let notices: Vec<&policy::Action> = actions
+            .iter()
+            .filter(|action| action.kind == ActionKind::Notify)
+            .collect();
         if !actions.is_empty() && now - last_action >= cfg.cooldown_secs as i64 {
             for action in &actions {
-                eprintln!("[{}] {}: {} -> {}", action.severity, action.kind_descr(), action.target, action.reason);
+                eprintln!(
+                    "[{}] {}: {} -> {}",
+                    action.severity,
+                    action.kind_descr(),
+                    action.target,
+                    action.reason
+                );
                 match action.kind {
                     ActionKind::Notify => {}
                     ActionKind::StopContainer if cfg.mode == "enforce" => {
@@ -289,7 +356,12 @@ fn daemon(cfg: Config) {
                         }
                     }
                     ActionKind::TerminateProcess if cfg.mode == "enforce" => {
-                        if let Some(pid) = action.target.rsplit(|c: char| !c.is_ascii_digit()).find(|s| !s.is_empty()).and_then(|s| s.parse::<i32>().ok()) {
+                        if let Some(pid) = action
+                            .target
+                            .rsplit(|c: char| !c.is_ascii_digit())
+                            .find(|s| !s.is_empty())
+                            .and_then(|s| s.parse::<i32>().ok())
+                        {
                             if let Err(error) = procs::terminate(pid) {
                                 eprintln!("terminate failed: {}", error);
                             }
@@ -304,13 +376,21 @@ fn daemon(cfg: Config) {
             if !notices.is_empty() && now - last_notification >= cfg.cooldown_secs as i64 {
                 if let Some(mut summary) = notify::build_summary(notices.iter().copied()) {
                     summary.expire_ms = notify::expire_ms(&summary.severity, &cfg.notifications);
-                    notifier.update(&summary, &cfg.notifications.app_name, &cfg.notifications.icon);
+                    notifier.update(
+                        &summary,
+                        &cfg.notifications.app_name,
+                        &cfg.notifications.icon,
+                    );
                     had_alert = true;
                     last_notification = now;
                 }
             } else if notices.is_empty() && had_alert {
                 let summary = notify::ok_notification(cfg.notifications.ok_expire_ms);
-                notifier.update(&summary, &cfg.notifications.app_name, &cfg.notifications.icon);
+                notifier.update(
+                    &summary,
+                    &cfg.notifications.app_name,
+                    &cfg.notifications.icon,
+                );
                 had_alert = false;
                 last_notification = now;
             }
@@ -334,8 +414,9 @@ impl ActionDescription for policy::Action {
 }
 
 fn print_help() {
-    println!("lightguard 0.1.0");
+    println!("lightguard {}", env!("CARGO_PKG_VERSION"));
     println!("usage: lightguard <command> [args]");
+    println!("  --version                  print version and exit");
     println!("  status                     memory, pressure and forecast");
     println!("  top [n]                    heaviest processes (default 20)");
     println!("  containers                 docker containers with memory and CPU");
@@ -356,6 +437,10 @@ fn print_help() {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(args.first().map(String::as_str), Some("--version" | "-V")) {
+        println!("lightguard {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let cfg = Config::load();
     match args.first().map(String::as_str) {
         Some("status") => print_status(&cfg),
@@ -364,7 +449,14 @@ fn main() {
         Some("oom-log") => print_oom(args.get(1).and_then(|v| v.parse().ok()).unwrap_or(24)),
         Some("forecast") => {
             let forecast = forecast_from(&History::new(), &cfg);
-            println!("{} | slope {:.1} MB/s | swap slope {:.2} %/s | ETA {:?} | samples {}", forecast.message, forecast.slope_mb_s, forecast.swap_slope_pct_s, forecast.eta_secs, forecast.samples);
+            println!(
+                "{} | slope {:.1} MB/s | swap slope {:.2} %/s | ETA {:?} | samples {}",
+                forecast.message,
+                forecast.slope_mb_s,
+                forecast.swap_slope_pct_s,
+                forecast.eta_secs,
+                forecast.samples
+            );
         }
         Some("whatif") => {
             let name = args.get(1).cloned().unwrap_or_default();
@@ -372,10 +464,18 @@ fn main() {
             if let Some(learned) = History::new().cost(&name) {
                 costs.insert(name.clone(), learned);
             }
-            let (safe, message) = predict::can_launch(mem::snapshot().mem.available_mb, &costs, &name);
-            println!("{}: {} ({})", name, if safe { "SAFE" } else { "NEEDS CLEANUP" }, message);
+            let (safe, message) =
+                predict::can_launch(mem::snapshot().mem.available_mb, &costs, &name);
+            println!(
+                "{}: {} ({})",
+                name,
+                if safe { "SAFE" } else { "NEEDS CLEANUP" },
+                message
+            );
         }
-        Some("incident-report") => print_incident_report(args.get(1).and_then(|v| v.parse().ok()).unwrap_or(24), &cfg),
+        Some("incident-report") => {
+            print_incident_report(args.get(1).and_then(|v| v.parse().ok()).unwrap_or(24), &cfg)
+        }
         Some("free") => {
             for line in free_memory(&cfg, false) {
                 println!("{}", line);
@@ -397,7 +497,10 @@ fn main() {
                 Some(pid) => {
                     let processes = procs::list();
                     match processes.iter().find(|p| p.pid == pid) {
-                        Some(proc) if proc.is_root || procs::is_protected(proc, &cfg.protected_processes) => {
+                        Some(proc)
+                            if proc.is_root
+                                || procs::is_protected(proc, &cfg.protected_processes) =>
+                        {
                             println!("refusing to terminate protected/root process {}", proc.name);
                         }
                         Some(proc) => match procs::terminate(pid) {

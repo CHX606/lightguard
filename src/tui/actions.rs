@@ -74,7 +74,10 @@ fn selected_proc<'a>(state: &AppState, processes: &'a [ProcInfo]) -> Option<&'a 
         .and_then(|pid| processes.iter().find(|proc| proc.pid == pid))
 }
 
-fn selected_container<'a>(state: &AppState, containers: &'a [ContainerView]) -> Option<&'a ContainerView> {
+fn selected_container<'a>(
+    state: &AppState,
+    containers: &'a [ContainerView],
+) -> Option<&'a ContainerView> {
     state
         .selected_container_id
         .as_ref()
@@ -304,7 +307,10 @@ fn run_palette(state: &mut AppState, cfg: &mut Config, command: &str) -> bool {
         }
         "usage" | "what is using memory" => {
             state.focus = Focus::Usage;
-            state.toast("USAGE shows which app or container uses memory", Severity::Info);
+            state.toast(
+                "USAGE shows which app or container uses memory",
+                Severity::Info,
+            );
         }
         "safe to close" => {
             state.focus = Focus::Usage;
@@ -398,11 +404,8 @@ fn run_palette(state: &mut AppState, cfg: &mut Config, command: &str) -> bool {
         "forecast" => {
             let history = History::new();
             let samples = history.recent(40);
-            let forecast = predict::forecast(
-                &samples,
-                cfg.critical_available_mb,
-                cfg.critical_swap_pct,
-            );
+            let forecast =
+                predict::forecast(&samples, cfg.critical_available_mb, cfg.critical_swap_pct);
             state.overlay = Overlay::Details(Details {
                 title: " FORECAST ".to_string(),
                 lines: vec![
@@ -538,7 +541,10 @@ pub fn handle_key(
     }
 
     if matches!(&state.overlay, Overlay::Help | Overlay::Details(_)) {
-        if matches!(key, KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') | KeyCode::Char('?')) {
+        if matches!(
+            key,
+            KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') | KeyCode::Char('?')
+        ) {
             state.overlay = Overlay::None;
         }
         return false;
@@ -567,7 +573,10 @@ pub fn handle_key(
                 }
             }
             KeyCode::Enter => {
-                let command = entries.get(state.palette_index).cloned().unwrap_or_default();
+                let command = entries
+                    .get(state.palette_index)
+                    .cloned()
+                    .unwrap_or_default();
                 state.overlay = Overlay::None;
                 state.palette_input.clear();
                 state.palette_index = 0;
@@ -640,7 +649,9 @@ pub fn handle_key(
         KeyCode::Char('3') => state.focus = Focus::Usage,
         KeyCode::Char('4') => state.focus = Focus::Events,
         KeyCode::Up | KeyCode::Char('k') => move_selection(state, processes, containers, usage, -1),
-        KeyCode::Down | KeyCode::Char('j') => move_selection(state, processes, containers, usage, 1),
+        KeyCode::Down | KeyCode::Char('j') => {
+            move_selection(state, processes, containers, usage, 1)
+        }
         KeyCode::PageUp => move_selection(state, processes, containers, usage, -10),
         KeyCode::PageDown => move_selection(state, processes, containers, usage, 10),
         KeyCode::Home => move_selection(state, processes, containers, usage, i32::MIN / 2),
@@ -653,7 +664,10 @@ pub fn handle_key(
         KeyCode::Char('o') => match state.focus {
             Focus::Processes => {
                 state.proc_sort = state.proc_sort.next();
-                state.toast(format!("process sort: {}", state.proc_sort.label()), Severity::Info);
+                state.toast(
+                    format!("process sort: {}", state.proc_sort.label()),
+                    Severity::Info,
+                );
             }
             Focus::Containers => {
                 state.container_sort = state.container_sort.next();
@@ -696,7 +710,10 @@ pub fn handle_mouse(
 
     if matches!(&state.overlay, Overlay::Confirm(_)) {
         if pressed {
-            let yes = state.rects.confirm_yes.is_some_and(|area| contains(area, x, y));
+            let yes = state
+                .rects
+                .confirm_yes
+                .is_some_and(|area| contains(area, x, y));
             let action = match &state.overlay {
                 Overlay::Confirm(confirm) => confirm.action.clone(),
                 _ => unreachable!(),
@@ -794,7 +811,10 @@ pub fn handle_mouse(
                     if y == body.y {
                         state.container_sort = state.container_sort.next();
                     } else if y > body.y {
-                        state.select_container_row(containers, y.saturating_sub(body.y) as usize - 1);
+                        state.select_container_row(
+                            containers,
+                            y.saturating_sub(body.y) as usize - 1,
+                        );
                     }
                     return false;
                 }

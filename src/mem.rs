@@ -130,7 +130,11 @@ pub fn snapshot() -> Snapshot {
     let (psi_cpu_some, _) = read_pressure("/proc/pressure/cpu");
     let load1 = fs::read_to_string("/proc/loadavg")
         .ok()
-        .and_then(|s| s.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()))
+        .and_then(|s| {
+            s.split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<f64>().ok())
+        })
         .unwrap_or(0.0);
     Snapshot {
         mem,

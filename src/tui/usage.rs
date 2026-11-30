@@ -114,7 +114,12 @@ fn friendly(proc: &ProcInfo) -> (String, String, UsageKind, bool) {
             true,
         )
     } else {
-        (title_case(&base), "Your app".to_string(), UsageKind::App, false)
+        (
+            title_case(&base),
+            "Your app".to_string(),
+            UsageKind::App,
+            false,
+        )
     }
 }
 
@@ -230,8 +235,22 @@ mod tests {
     #[test]
     fn groups_brave_processes_into_one_row() {
         let procs = vec![
-            sample_proc(1, "brave", "/opt/brave/brave --type=gpu", 700, 40, "0::/user.slice/a.scope"),
-            sample_proc(2, "brave", "/opt/brave/brave --type=renderer", 500, 30, "0::/user.slice/a.scope"),
+            sample_proc(
+                1,
+                "brave",
+                "/opt/brave/brave --type=gpu",
+                700,
+                40,
+                "0::/user.slice/a.scope",
+            ),
+            sample_proc(
+                2,
+                "brave",
+                "/opt/brave/brave --type=renderer",
+                500,
+                30,
+                "0::/user.slice/a.scope",
+            ),
         ];
         let result = rows(&procs, &[]);
         assert_eq!(result.len(), 1);
@@ -267,7 +286,14 @@ mod tests {
     fn sorts_by_total_memory_then_swap() {
         let procs = vec![
             sample_proc(1, "small", "small --app", 100, 10, "0::/user.slice/a.scope"),
-            sample_proc(2, "large", "large --app", 500, 200, "0::/user.slice/b.scope"),
+            sample_proc(
+                2,
+                "large",
+                "large --app",
+                500,
+                200,
+                "0::/user.slice/b.scope",
+            ),
         ];
         let result = rows(&procs, &[]);
         assert_eq!(result[0].label, "Large");

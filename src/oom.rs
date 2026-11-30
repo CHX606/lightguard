@@ -25,7 +25,10 @@ fn killed_process(line: &str) -> Option<String> {
     let rest = &line[start..];
     let mut parts = rest.split_whitespace();
     let pid = parts.next()?;
-    let name = parts.next().unwrap_or("?").trim_matches(|c: char| !c.is_alphanumeric() && c != '-');
+    let name = parts
+        .next()
+        .unwrap_or("?")
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '-');
     Some(format!("pid {} ({})", pid, name))
 }
 
@@ -62,7 +65,13 @@ pub fn recent(hours: u32) -> Vec<OomEvent> {
         let detail = if kind == "oom-kill" {
             killed_process(line).unwrap_or_else(|| truncate(line, 220))
         } else {
-            truncate(line.split_once(':').map(|parts| parts.1).unwrap_or(line).trim(), 220)
+            truncate(
+                line.split_once(':')
+                    .map(|parts| parts.1)
+                    .unwrap_or(line)
+                    .trim(),
+                220,
+            )
         };
         events.push(OomEvent {
             timestamp,
@@ -105,6 +114,9 @@ mod tests {
     #[test]
     fn extracts_killed_process() {
         let line = "kernel: Out of memory: Killed process 209975 (opencode) total-vm:1kB";
-        assert_eq!(killed_process(line).as_deref(), Some("pid 209975 (opencode)"));
+        assert_eq!(
+            killed_process(line).as_deref(),
+            Some("pid 209975 (opencode)")
+        );
     }
 }

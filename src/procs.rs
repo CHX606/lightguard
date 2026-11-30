@@ -50,7 +50,13 @@ pub fn parse_status(text: &str) -> (String, char, i32, u32, u64) {
             "Name" => name = value.to_string(),
             "State" => state = value.chars().next().unwrap_or('?'),
             "PPid" => ppid = value.parse::<i32>().unwrap_or(0),
-            "Uid" => uid = value.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0),
+            "Uid" => {
+                uid = value
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(0)
+            }
             "VmSwap" => swap_mb = parse_kb_mb(value),
             _ => {}
         }
@@ -173,7 +179,10 @@ pub fn terminate(pid: i32) -> Result<(), String> {
     if result == 0 {
         Ok(())
     } else {
-        Err(format!("kill failed with errno {}", std::io::Error::last_os_error()))
+        Err(format!(
+            "kill failed with errno {}",
+            std::io::Error::last_os_error()
+        ))
     }
 }
 
@@ -182,7 +191,10 @@ pub fn renice(pid: i32, nice: i32) -> Result<(), String> {
     if result == 0 {
         Ok(())
     } else {
-        Err(format!("renice failed with errno {}", std::io::Error::last_os_error()))
+        Err(format!(
+            "renice failed with errno {}",
+            std::io::Error::last_os_error()
+        ))
     }
 }
 

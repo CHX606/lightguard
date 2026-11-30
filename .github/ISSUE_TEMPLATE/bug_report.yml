@@ -1,0 +1,79 @@
+name: Bug report
+description: Report incorrect behavior, a crash, or an unsafe action in Lightguard
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove private details before posting. For security vulnerabilities, use private vulnerability reporting as described in SECURITY.md.
+  - type: input
+    id: os-distro
+    attributes:
+      label: OS / distro
+      description: Distribution and version, or Linux kernel version.
+      placeholder: Ubuntu 24.04 LTS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Lightguard version
+      description: Output of `lightguard --version`.
+      placeholder: lightguard 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: Exact command, TUI action, daemon mode, or MCP tool used.
+      placeholder: lightguard status
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: Actual behavior
+      description: What happened instead, including any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: redacted-logs
+    attributes:
+      label: Redacted logs
+      description: Paste relevant output with usernames, paths, hostnames, tokens, and other private details removed.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, config settings, and any relevant command output.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: safety-impact
+    attributes:
+      label: Safety impact
+      description: Did anything get stopped or killed, did config change, was root or Docker socket access involved, or were protected names affected?
+    validations:
+      required: true
+  - type: checkboxes
+    id: before-submitting
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and redacted private details from logs and output.
+          required: true

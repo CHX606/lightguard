@@ -1,0 +1,44 @@
+name: Feature request
+description: Propose a new capability or improvement for Lightguard
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep proposals local-first, non-destructive by default, and readable in a terminal. Search existing issues first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem are you trying to solve, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-behavior
+    attributes:
+      label: Proposed behavior
+      description: Describe the CLI, TUI, daemon, config, or MCP behavior you want, including the default behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you considered and why you prefer this one.
+    validations:
+      required: false
+  - type: textarea
+    id: safety-considerations
+    attributes:
+      label: Safety considerations
+      description: Would this change stop processes or containers, require privileges or Docker access, log sensitive data, or affect protected names? How would it stay observe-only by default?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Lightguard version
+      description: Output of `lightguard --version`, if relevant.
+      placeholder: lightguard 0.1.0
+    validations:
+      required: false

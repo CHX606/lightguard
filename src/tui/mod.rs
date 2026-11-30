@@ -21,9 +21,9 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 use state::AppState;
 use std::error::Error;
-use usage::UsageRow;
 use std::io;
 use std::time::{Duration, Instant};
+use usage::UsageRow;
 use views::RenderContext;
 
 pub fn run(cfg: Config) -> Result<(), Box<dyn Error>> {
@@ -89,11 +89,7 @@ fn run_app(
 
         let snap = mem::snapshot();
         let recent = history.recent(40);
-        let forecast = predict::forecast(
-            &recent,
-            cfg.critical_available_mb,
-            cfg.critical_swap_pct,
-        );
+        let forecast = predict::forecast(&recent, cfg.critical_available_mb, cfg.critical_swap_pct);
 
         {
             let context = RenderContext {

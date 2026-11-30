@@ -29,7 +29,11 @@ pub fn linear_slope(values: &[(f64, f64)]) -> f64 {
     }
 }
 
-pub fn forecast(samples: &[Sample], critical_available_mb: u64, critical_swap_pct: f64) -> Forecast {
+pub fn forecast(
+    samples: &[Sample],
+    critical_available_mb: u64,
+    critical_swap_pct: f64,
+) -> Forecast {
     let mut result = Forecast {
         samples: samples.len(),
         ..Forecast::default()
@@ -53,7 +57,8 @@ pub fn forecast(samples: &[Sample], critical_available_mb: u64, critical_swap_pc
     let current_swap = samples.last().map(|s| s.swap_pct).unwrap_or(0.0);
     let mut eta = None;
     if result.slope_mb_s < -2.0 && current_available > critical_available_mb as f64 {
-        eta = Some(((current_available - critical_available_mb as f64) / -result.slope_mb_s) as u64);
+        eta =
+            Some(((current_available - critical_available_mb as f64) / -result.slope_mb_s) as u64);
     }
     if result.swap_slope_pct_s > 0.2 && current_swap < critical_swap_pct {
         let swap_eta = ((critical_swap_pct - current_swap) / result.swap_slope_pct_s) as u64;
@@ -86,7 +91,10 @@ pub fn detect_runaway(previous: &[ProcInfo], current: &[ProcInfo], seconds: f64)
                 0.0
             };
             if rate > 8.0 && ratio > 0.25 {
-                flagged.push(format!("{} (+{}MB in {:.0}s)", proc.name, growth as u64, seconds));
+                flagged.push(format!(
+                    "{} (+{}MB in {:.0}s)",
+                    proc.name, growth as u64, seconds
+                ));
             }
         }
     }
@@ -107,14 +115,22 @@ pub fn launch_cost(costs: &std::collections::HashMap<String, f64>, name: &str) -
         })
 }
 
-pub fn can_launch(available_mb: u64, costs: &std::collections::HashMap<String, f64>, name: &str) -> (bool, String) {
+pub fn can_launch(
+    available_mb: u64,
+    costs: &std::collections::HashMap<String, f64>,
+    name: &str,
+) -> (bool, String) {
     let cost = launch_cost(costs, name);
     let safe = available_mb as f64 > cost + 500.0;
     let message = format!(
         "estimated cost {:.0}MB, available {}MB, {}",
         cost,
         available_mb,
-        if safe { "safe".to_string() } else { "cleanup needed".to_string() }
+        if safe {
+            "safe".to_string()
+        } else {
+            "cleanup needed".to_string()
+        }
     );
     (safe, message)
 }

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and troubleshooting
+    url: https://github.com/scorpikhemraj/lightguard#readme
+    about: Read the README for install steps, safety notes, CLI reference, and troubleshooting before filing an issue.
+  - name: Report a security vulnerability privately
+    url: https://github.com/scorpikhemraj/lightguard/security/advisories/new
+    about: Use GitHub private vulnerability reporting for security issues. Do not open a public issue.

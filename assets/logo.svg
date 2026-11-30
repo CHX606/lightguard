@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" width="440" height="112" role="img" aria-labelledby="title desc">
+  <title id="title">Lightguard</title>
+  <desc id="desc">A shield containing a terminal prompt beside the Lightguard wordmark.</desc>
+  <defs>
+    <linearGradient id="wordmark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#5eead4"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16263d"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="438" height="110" rx="18" fill="#0b1220" stroke="#1f2a3d" stroke-width="2"/>
+  <path d="M56 18 L84 29 V54 C84 72 72 84 56 90 C40 84 28 72 28 54 V29 Z" fill="url(#shield)" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M42 43 L52 53 L42 63" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M58 64 H72" fill="none" stroke="#e6edf3" stroke-width="4" stroke-linecap="round"/>
+  <text x="110" y="63" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="34" font-weight="700" fill="#e6edf3">light</text>
+  <text x="205" y="63" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="34" font-weight="700" fill="url(#wordmark)">guard</text>
+  <path d="M112 73 H386" stroke="#1f2a3d" stroke-width="2"/>
+  <text x="112" y="91" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" letter-spacing="2.2" fill="#7d8da6">LOCAL MEMORY MONITOR</text>
+</svg>

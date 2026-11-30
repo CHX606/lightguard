@@ -9,6 +9,26 @@ repository = "https://github.com/scorpikhemraj/lightguard"
 keywords = ["linux", "memory", "monitoring", "tui", "systemd"]
 categories = ["command-line-utilities", "os::linux-apis"]
 
+[package.metadata.deb]
+maintainer = "scorpikhemraj"
+copyright = "2026 scorpikhemraj"
+license-file = ["LICENSE", "4"]
+depends = ["libc6"]
+section = "utils"
+priority = "optional"
+extended-description = """
+Lightguard is a local Linux memory guardian with a CLI, TUI, daemon, and MCP
+server. It monitors memory pressure, highlights OOM evidence, and helps manage
+processes and containers while keeping day-to-day operation observable.
+"""
+assets = [
+    ["target/release/lightguard", "usr/bin/lightguard", "755"],
+    ["config.toml.example", "usr/share/doc/lightguard/config.toml.example", "644"],
+    ["README.md", "usr/share/doc/lightguard/README.md", "644"],
+    ["LICENSE", "usr/share/doc/lightguard/LICENSE", "644"],
+    ["packaging/lightguard-deb.service", "usr/lib/systemd/user/lightguard.service", "644"],
+]
+
 [profile.release]
 opt-level = "z"
 lto = true

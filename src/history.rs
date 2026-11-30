@@ -57,8 +57,16 @@ impl History {
             self.samples.pop_front();
         }
         self.since_compact += 1;
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&self.path) {
-            let _ = writeln!(file, "{}", serde_json::to_string(&sample).unwrap_or_default());
+        if let Ok(mut file) = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.path)
+        {
+            let _ = writeln!(
+                file,
+                "{}",
+                serde_json::to_string(&sample).unwrap_or_default()
+            );
         }
         if self.since_compact >= 500 {
             self.compact();

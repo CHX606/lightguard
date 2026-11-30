@@ -1,4 +1,7 @@
-use crate::{docker, free_memory, guarded_command, history::History, mem, oom, policy::Config, predict, procs, record_stopped};
+use crate::{
+    docker, free_memory, guarded_command, history::History, mem, oom, policy::Config, predict,
+    procs, record_stopped,
+};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
@@ -123,7 +126,10 @@ fn status_text(cfg: &Config) -> String {
 }
 
 fn top_text(limit: usize) -> String {
-    let mut lines = vec![format!("{:<8} {:<6} {:>9} {}", "PID", "USER", "RSS(MB)", "COMMAND")];
+    let mut lines = vec![format!(
+        "{:<8} {:<6} {:>9} {}",
+        "PID", "USER", "RSS(MB)", "COMMAND"
+    )];
     for proc in procs::list().iter().take(limit) {
         lines.push(format!(
             "{:<8} {:<6} {:>9} {}",
@@ -139,7 +145,10 @@ fn top_text(limit: usize) -> String {
 fn containers_text() -> String {
     match docker::views() {
         Ok(views) => {
-            let mut lines = vec![format!("{:<12} {:<30} {:<24} {:>9} {:>9} {:>7} STATUS", "ID", "NAME", "IMAGE", "MEM(MB)", "LIMIT", "CPU%")];
+            let mut lines = vec![format!(
+                "{:<12} {:<30} {:<24} {:>9} {:>9} {:>7} STATUS",
+                "ID", "NAME", "IMAGE", "MEM(MB)", "LIMIT", "CPU%"
+            )];
             for view in views {
                 let id: String = view.id.chars().take(12).collect();
                 let image: String = view.image.chars().take(24).collect();
@@ -201,7 +210,11 @@ fn dispatch(cfg: &Config, name: &str, args: &Value) -> String {
             );
             format!(
                 "{}\nslope {:.1} MB/s, swap slope {:.2} %/s, ETA {:?}, samples {}",
-                forecast.message, forecast.slope_mb_s, forecast.swap_slope_pct_s, forecast.eta_secs, forecast.samples
+                forecast.message,
+                forecast.slope_mb_s,
+                forecast.swap_slope_pct_s,
+                forecast.eta_secs,
+                forecast.samples
             )
         }
         "whatif" => {
@@ -214,8 +227,14 @@ fn dispatch(cfg: &Config, name: &str, args: &Value) -> String {
             if let Some(learned) = History::new().cost(&name) {
                 costs.insert(name.clone(), learned);
             }
-            let (safe, message) = predict::can_launch(mem::snapshot().mem.available_mb, &costs, &name);
-            format!("{}: {} ({})", name, if safe { "SAFE" } else { "NEEDS CLEANUP" }, message)
+            let (safe, message) =
+                predict::can_launch(mem::snapshot().mem.available_mb, &costs, &name);
+            format!(
+                "{}: {} ({})",
+                name,
+                if safe { "SAFE" } else { "NEEDS CLEANUP" },
+                message
+            )
         }
         "incident_report" => {
             let events = oom::recent(hours_arg(args));
@@ -228,13 +247,20 @@ fn dispatch(cfg: &Config, name: &str, args: &Value) -> String {
             text.push_str(&format!("\nForecast: {}", forecast.message));
             let duplicates = procs::duplicates(&procs::list(), 2);
             if !duplicates.is_empty() {
-                text.push_str(&format!("\nDuplicate process groups: {}", duplicates.join(", ")));
+                text.push_str(&format!(
+                    "\nDuplicate process groups: {}",
+                    duplicates.join(", ")
+                ));
             }
             text
         }
         "free" => free_memory(cfg, true).join("\n"),
         "pause_stack" => {
-            let name = args.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+            let name = args
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             match docker::stop(&name) {
                 Ok(()) => {
                     record_stopped(&name);
@@ -282,7 +308,7 @@ pub fn run(cfg: Config) -> Result<(), Box<dyn std::error::Error>> {
                 "result": {
                     "protocolVersion": "2025-06-18",
                     "capabilities": { "tools": {} },
-                    "serverInfo": { "name": "lightguard", "version": "0.1.0" }
+                    "serverInfo": { "name": "lightguard", "version": env!("CARGO_PKG_VERSION") }
                 }
             })),
             "notifications/initialized" => None,
@@ -294,7 +320,11 @@ pub fn run(cfg: Config) -> Result<(), Box<dyn std::error::Error>> {
             })),
             "tools/call" => {
                 let params = request.get("params").cloned().unwrap_or(json!({}));
-                let name = params.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+                let name = params
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
                 let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
                 let text = dispatch(&cfg, &name, &arguments);
                 Some(json!({

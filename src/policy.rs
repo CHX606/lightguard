@@ -188,15 +188,12 @@ pub fn evaluate(
     if critical {
         let reason = format!(
             "available {}MB, swap {:.0}%, PSI {:.1}, forecast {}",
-            snap.mem.available_mb,
-            snap.mem.swap_pct,
-            snap.psi_mem_full,
-            forecast.message
+            snap.mem.available_mb, snap.mem.swap_pct, snap.psi_mem_full, forecast.message
         );
         let container = cfg.optional_containers.iter().find_map(|preferred| {
-            containers
-                .iter()
-                .find(|c| c.name == *preferred && c.state == "running" && !cfg.is_protected_container(&c.name))
+            containers.iter().find(|c| {
+                c.name == *preferred && c.state == "running" && !cfg.is_protected_container(&c.name)
+            })
         });
         if let Some(container) = container {
             actions.push(Action {
@@ -219,7 +216,8 @@ pub fn evaluate(
             reason,
             severity: "critical".to_string(),
         });
-    } else if snap.mem.available_mb < cfg.warn_available_mb || snap.mem.swap_pct > cfg.warn_swap_pct {
+    } else if snap.mem.available_mb < cfg.warn_available_mb || snap.mem.swap_pct > cfg.warn_swap_pct
+    {
         actions.push(Action {
             kind: ActionKind::Notify,
             target: "memory warning".to_string(),
