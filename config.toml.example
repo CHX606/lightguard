@@ -1,0 +1,33 @@
+mode = "observe"
+interval_secs = 2
+warn_available_mb = 1200
+critical_available_mb = 700
+warn_swap_pct = 70.0
+critical_swap_pct = 90.0
+psi_critical_avg10 = 20.0
+cooldown_secs = 90
+
+protected_processes = ["gnome-shell", "opencode", "lightguard", "ptyxis"]
+protected_containers = ["ollama"]
+optional_containers = [
+    "my-db",
+    "my-cache",
+    "my-web",
+    "my-proxy",
+]
+kill_first_processes = ["brave", "chrome", "firefox"]
+
+[notifications]
+enabled = true
+app_name = "lightguard"
+icon = "dialog-warning"
+ok_expire_ms = 5000
+warn_expire_ms = 12000
+critical_expire_ms = 120000
+
+[launch_cost_mb]
+opencode = 800
+brave = 1200
+firefox = 800
+ollama = 1200
+my-app = 900

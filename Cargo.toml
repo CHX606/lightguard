@@ -1,0 +1,25 @@
+[package]
+name = "lightguard"
+version = "0.1.0"
+edition = "2021"
+description = "Local Linux memory guardian with CLI, TUI, daemon, and MCP server"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/scorpikhemraj/lightguard"
+keywords = ["linux", "memory", "monitoring", "tui", "systemd"]
+categories = ["command-line-utilities", "os::linux-apis"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+ratatui = "0.29"
+crossterm = "0.28"
