@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import codecs
 import fcntl
 import os
 import pty
@@ -85,17 +86,33 @@ def color_for(index):
     return PALETTE[7]
 
 
+PATH_PATTERN = r"/(?:home|var|opt|usr|srv|mnt|media|root|tmp)/[^\s|;]+"
+
+
 def scrub(text):
     text = text.replace("\r", "")
-    text = re.sub(
-        r"/(?:home|var|opt|usr|srv|mnt|media|root|tmp)/[^\s|;]+",
-        lambda match: Path(match.group(0)).name,
-        text,
-    )
+    text = re.sub(PATH_PATTERN, lambda match: Path(match.group(0)).name, text)
     user = os.environ.get("USER", "")
     if user and user not in ("root", "user") and len(user) > 2:
         text = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(user)}(?![A-Za-z0-9_])", "user", text)
     return text
+
+
+def scrub_spans(text):
+    spans = [(match.start(), match.end(), Path(match.group(0)).name) for match in re.finditer(PATH_PATTERN, text)]
+    user = os.environ.get("USER", "")
+    if user and user not in ("root", "user") and len(user) > 2:
+        pattern = rf"(?<![A-Za-z0-9_]){re.escape(user)}(?![A-Za-z0-9_])"
+        spans.extend((match.start(), match.end(), "user") for match in re.finditer(pattern, text))
+    spans.sort()
+    chosen = []
+    end = -1
+    for start, stop, replacement in spans:
+        if start < end:
+            continue
+        chosen.append((start, stop, replacement))
+        end = stop
+    return chosen
 
 
 class Screen:
@@ -109,6 +126,7 @@ class Screen:
         self.bg = 0
         self.bold = False
         self.underline = False
+        self.pending = ""
 
     def snapshot(self):
         return tuple(tuple(cell for cell in row) for row in self.cells)
@@ -122,25 +140,32 @@ class Screen:
             self.r = min(self.rows - 1, self.r + 1)
 
     def erase(self, mode, line=False):
+        blank = (" ", 7, False, False)
         if line:
-            targets = [(self.r, start, end) for start, end in ((0, self.c + 1), (self.c, self.cols), (0, self.cols))]
-            _, start, end = targets[mode]
-            for col in range(max(0, start), min(self.cols, end)):
-                self.cells[self.r][col] = (" ", 7, False, False)
             if mode == 2:
-                self.cells[self.r] = [(" ", 7, False, False) for _ in range(self.cols)]
+                for col in range(self.cols):
+                    self.cells[self.r][col] = blank
+            elif mode == 0:
+                for col in range(self.c, self.cols):
+                    self.cells[self.r][col] = blank
+            elif mode == 1:
+                for col in range(0, min(self.c + 1, self.cols)):
+                    self.cells[self.r][col] = blank
             return
         if mode == 2 or mode == 3:
-            self.cells = [[(" ", 7, False, False) for _ in range(self.cols)] for _ in range(self.rows)]
+            self.cells = [[blank for _ in range(self.cols)] for _ in range(self.rows)]
             self.r = 0
             self.c = 0
         elif mode == 0:
             for col in range(self.c, self.cols):
-                self.cells[self.r][col] = (" ", 7, False, False)
+                self.cells[self.r][col] = blank
+            for row in range(self.r + 1, self.rows):
+                self.cells[row] = [blank for _ in range(self.cols)]
         elif mode == 1:
-            for row in range(self.r + 1):
-                for col in range(min(self.c + 1, self.cols)):
-                    self.cells[row][col] = (" ", 7, False, False)
+            for row in range(self.r):
+                self.cells[row] = [blank for _ in range(self.cols)]
+            for col in range(0, min(self.c + 1, self.cols)):
+                self.cells[self.r][col] = blank
 
     def sgr(self, params):
         values = [int(item) if item.isdigit() else 0 for item in params.split(";")]
@@ -213,27 +238,38 @@ class Screen:
             self.erase(first, line=True)
 
     def feed(self, text):
+        if self.pending:
+            text = self.pending + text
+            self.pending = ""
         index = 0
         while index < len(text):
             char = text[index]
             if char == "\x1b":
                 if index + 1 >= len(text):
-                    break
+                    self.pending = text[index:]
+                    return
                 following = text[index + 1]
                 if following == "[":
                     end = index + 2
                     while end < len(text) and not ("@" <= text[end] <= "~"):
                         end += 1
                     if end >= len(text):
-                        break
+                        self.pending = text[index:]
+                        return
                     self.csi(text[index + 2:end], text[end])
                     index = end + 1
                 elif following == "]":
                     end = index + 2
                     while end < len(text) and text[end] not in "\x07\x1b":
                         end += 1
-                    if end < len(text) and text[end] == "\x1b":
-                        end += 2 if end + 1 < len(text) and text[end + 1] == "\\" else 1
+                    if end >= len(text):
+                        self.pending = text[index:]
+                        return
+                    if text[end] == "\x1b":
+                        if end + 1 >= len(text):
+                            self.pending = text[index:]
+                            return
+                        end += 2 if text[end + 1] == "\\" else 1
                     else:
                         end += 1
                     index = end
@@ -256,13 +292,13 @@ class Screen:
 def scrub_snapshot(snapshot):
     cleaned_rows = []
     for row in snapshot:
-        clean = scrub("".join(cell[0] for cell in row))
         cells = [list(cell) for cell in row]
-        for index, char in enumerate(clean[: len(cells)]):
-            cells[index][0] = char
-        for index in range(len(clean), len(cells)):
-            if not cells[index][0].isspace():
-                cells[index][0] = " "
+        text = "".join(cell[0] for cell in row)
+        for start, stop, replacement in scrub_spans(text):
+            stop = min(stop, len(cells))
+            for offset in range(start, stop):
+                index = offset - start
+                cells[offset][0] = replacement[index] if index < len(replacement) else " "
         cleaned_rows.append(tuple(tuple(cell) for cell in cells))
     return tuple(cleaned_rows)
 
@@ -370,17 +406,19 @@ def capture_tui(binary, env, home):
 
 def replay_tui(events):
     screen = Screen()
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
     frames = []
     index = 0
     for frame_index in range(round(TUI_SECONDS * FPS)):
         target = frame_index / FPS
         while index < len(events) and events[index][0] <= target:
-            screen.feed(events[index][1].decode("utf-8", "replace"))
+            screen.feed(decoder.decode(events[index][1]))
             index += 1
         frames.append(scrub_snapshot(screen.snapshot()))
     while index < len(events):
-        screen.feed(events[index][1].decode("utf-8", "replace"))
+        screen.feed(decoder.decode(events[index][1]))
         index += 1
+    screen.feed(decoder.decode(b"", final=True))
     return frames, scrub_snapshot(screen.snapshot())
 
 
@@ -407,23 +445,17 @@ def render_frame(snapshot, title):
         width=1,
     )
     for row_index, row in enumerate(snapshot):
-        column = 0
         row_y = term_y + row_index * CELL_H + 1
-        while column < COLS:
-            style = row[column][1:]
-            start = column
-            pieces = []
-            while column < COLS and row[column][1:] == style:
-                pieces.append(row[column][0])
-                column += 1
-            text = "".join(pieces)
-            if text.strip():
-                chosen = bold if style[1] else regular
-                color = color_for(style[0])
-                draw.text((term_x + start * CELL_W, row_y), text, font=chosen, fill=color)
-                if style[2]:
-                    end_x = term_x + (start + len(text)) * CELL_W
-                    draw.line((term_x + start * CELL_W, row_y + CELL_H - 2, end_x, row_y + CELL_H - 2), fill=color)
+        for column in range(min(COLS, len(row))):
+            char, fg, is_bold, underline = row[column]
+            if char == " ":
+                continue
+            chosen = bold if is_bold else regular
+            color = color_for(fg)
+            x = term_x + column * CELL_W
+            draw.text((x, row_y), char, font=chosen, fill=color)
+            if underline:
+                draw.line((x, row_y + CELL_H - 2, x + CELL_W, row_y + CELL_H - 2), fill=color)
     return image
 
 
@@ -560,6 +592,10 @@ def main():
     frames.extend([tui_frames[-1]] * (round(TOTAL_SECONDS * FPS) - len(frames)))
     if len(frames) != round(TOTAL_SECONDS * FPS):
         raise SystemExit(f"unexpected frame count: {len(frames)}")
+    for frame in frames:
+        frame_text = "".join(cell[0] for row in frame for cell in row)
+        if "\ufffd" in frame_text or "\x1b" in frame_text or re.search(r"\d+H", frame_text):
+            raise SystemExit("garbled TUI frame: leaked escape sequence or broken UTF-8")
     encode_gif(frames, gif_path, "lightguard / read-only walkthrough")
     logo_root = ET.parse(ASSETS / "logo.svg").getroot()
     with Image.open(hero_path) as image:
