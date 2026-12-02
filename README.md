@@ -20,6 +20,15 @@ Understand what is using memory, spot pressure before it becomes an OOM event, a
 
 </div>
 
+**Quick install (Debian/Ubuntu):**
+
+```bash
+curl -fLO https://github.com/scorpikhemraj/lightguard/releases/download/v0.1.0/lightguard-0.1.0-amd64.deb
+sudo apt install ./lightguard-0.1.0-amd64.deb
+```
+
+Other distributions can build from source or use the tarball; see [Install](#install-from-source) and [Releases](#releases).
+
 > **Default to observe. Review before taking action.** Lightguard is designed to explain memory pressure—not silently kill your apps.
 
 ## Why Lightguard?
@@ -298,7 +307,7 @@ Use confirmation/ask permissions for tools that can change system state. Example
 
 ## Releases
 
-Published builds are available from [GitHub Releases](https://github.com/scorpikhemraj/lightguard/releases). The release workflow runs when a `vX.Y.Z` tag is pushed and publishes:
+Published builds are available from [GitHub Releases](https://github.com/scorpikhemraj/lightguard/releases); the latest is [v0.1.0](https://github.com/scorpikhemraj/lightguard/releases/tag/v0.1.0). See [CHANGELOG.md](CHANGELOG.md) for changes. The release workflow runs when a `vX.Y.Z` tag is pushed and publishes:
 
 - Linux tarballs for `amd64` and `arm64`
 - Debian `.deb` packages for `amd64` and `arm64`
@@ -364,6 +373,7 @@ Roadmap items are ideas, not promises or currently available features.
 Bug reports, feature ideas, and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md), follow the [`Code of Conduct`](CODE_OF_CONDUCT.md), include steps to reproduce issues, and avoid posting sensitive logs or system details. Run the development checks above before submitting changes.
 
 - [Report a bug or request a feature](https://github.com/scorpikhemraj/lightguard/issues)
+- [Ask a question or share your setup](https://github.com/scorpikhemraj/lightguard/discussions)
 - [Browse the source](https://github.com/scorpikhemraj/lightguard)
 - [Security policy](SECURITY.md)
 

@@ -3,6 +3,9 @@ contact_links:
   - name: Documentation and troubleshooting
     url: https://github.com/scorpikhemraj/lightguard#readme
     about: Read the README for install steps, safety notes, CLI reference, and troubleshooting before filing an issue.
+  - name: Ask a question or share your setup
+    url: https://github.com/scorpikhemraj/lightguard/discussions
+    about: Use GitHub Discussions for usage questions, setup ideas, and general feedback.
   - name: Report a security vulnerability privately
     url: https://github.com/scorpikhemraj/lightguard/security/advisories/new
     about: Use GitHub private vulnerability reporting for security issues. Do not open a public issue.
