@@ -24,6 +24,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Compare tag and Cargo.toml versions
+        id: version
         shell: bash
         run: |
           set -euo pipefail
